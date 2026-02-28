@@ -1,0 +1,8 @@
+pandas
+sqlalchemy
+transformers
+torch
+streamlit
+plotly
+fastapi
+uvicorn

@@ -1,0 +1,41 @@
+services:
+
+  # ── 1. Pipeline : ingestion CSV + JSON + analyse NLP ──────────────────────
+  pipeline:
+    build: .
+    command: python main.py
+    volumes:
+      - db_data:/app/db_volume
+    environment:
+      - DB_PATH=/app/db_volume/rotell_afc.db
+
+  # ── 2. API FastAPI (streaming sentiment analysis) ─────────────────────────
+  api:
+    build: .
+    command: python -m uvicorn api.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - db_data:/app/db_volume
+    environment:
+      - DB_PATH=/app/db_volume/rotell_afc.db
+    depends_on:
+      pipeline:
+        condition: service_completed_successfully
+
+  # ── 3. Dashboard Streamlit ────────────────────────────────────────────────
+  dashboard:
+    build: .
+    command: python -m streamlit run dashboard/app.py --server.address 0.0.0.0 --server.port 8501
+    ports:
+      - "8501:8501"
+    volumes:
+      - db_data:/app/db_volume
+    environment:
+      - DB_PATH=/app/db_volume/rotell_afc.db
+    depends_on:
+      pipeline:
+        condition: service_completed_successfully
+
+volumes:
+  db_data:
